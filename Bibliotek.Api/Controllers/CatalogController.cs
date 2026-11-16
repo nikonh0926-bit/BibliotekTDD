@@ -2,12 +2,19 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Bibliotek.Api.Controllers;
 
-public class CatalogController : ControllerBase 
+public class CatalogController(IBookService service) : ControllerBase 
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks()
     {
-        throw new NotImplementedException();
+        try
+        {
+            return Ok(await service.GetAll());
+        }
+        catch
+        {
+            return StatusCode(500);
+        }
     }
     [HttpGet]
     public async Task<ActionResult<Book>> GetBookById(Guid id)
@@ -16,6 +23,16 @@ public class CatalogController : ControllerBase
     }
     [HttpGet]
     public async Task<ActionResult<Book.BookStatus>> CheckAvailability(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<Book>>> GetAvailable()
+    {
+        throw new NotImplementedException();
+    }
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<Book>>> SearchBook(string searchTerm)
     {
         throw new NotImplementedException();
     }
