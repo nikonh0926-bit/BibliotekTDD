@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Bibliotek.Api.Data;
 using Bibliotek.Core.Repository;
 
@@ -50,5 +51,29 @@ public class EfBibliotekRepository : IBookRepository
             throw new Exception("Book is not borrowed");
         book.Status = Book.BookStatus.Available;
         await _context.SaveChangesAsync();
+    }
+    public Task<Book> UpdateBook(Guid bookId, Book book)
+    {
+        throw new NotImplementedException();
+    }
+    public Task DeleteBook(Guid bookId)
+    {
+        throw new NotImplementedException();
+    }
+    public Task<Book?> GetBookById(Guid Id)
+    {
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
+    {
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    {
+        throw new NotImplementedException();
+    }
+    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    {
+        throw new NotImplementedException();
     }
 }

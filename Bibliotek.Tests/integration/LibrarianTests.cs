@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore.InMemory;
 using Bibliotek.Core.Repository;
 using Bibliotek.Core.Service;
 using Bibliotek.Api.Controllers;
-using Bibliotek.Api.Dto;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bibliotek.Tests;
@@ -22,7 +20,13 @@ public class LibrarianTests
         await controller.AddBook(cherryBlossomwAfterWintervol1);
         await controller.AddBook(cherryBlossomwAfterWintervol2);
 
-        var result = Assert.IsType<OkObjectResult>(await controller.GetAllBooks());
+        var result = await controller.GetAllBooks();
+
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+
+        var booksResult = Assert.IsAssignableFrom<IReadOnlyList<Book>>(okResult.Value);
+
+        Assert.Equal(2, booksResult.Count);
     }
     [Fact]
     public async Task GetBookById_ReturnsBookAnd200()
@@ -60,15 +64,30 @@ public class LibrarianTests
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
         await controller.AddBook(cherryBlossomwAfterWintervol1);
-        CreateBook update = new CreateBook("New name");
+        Book update = new Book("New name");
 
-        var result = Assert.IsType<OkObjectResult>(await controller.UpdateBook(cherryBlossomwAfterWintervol1.Id, update));
+        var result = await controller.UpdateBook(
+        cherryBlossomwAfterWintervol1.Id, update);
 
-        Book updatedBook = Assert.IsType<Book>(result.Value);
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
 
-        Assert.NotNull(updatedBook.Name);
+        Book updatedBook = Assert.IsType<Book>(okResult.Value);
+
         Assert.Equal(update.Name, updatedBook.Name);
     }
+    [Fact]
+    public async Task UpdateBook_NotFoundReturns404()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+        LibrarianController controller = new LibrarianController(service);
+        
+        var result = await controller.UpdateBook(Guid.NewGuid(), new Book("name"));
+
+        Assert.IsType<NotFoundResult>(result.Result);
+    }
+
+
     [Fact]
     public async Task DeleteBook_DeletesAndReturns200Ok()
     {
@@ -82,7 +101,7 @@ public class LibrarianTests
 
         Assert.IsType<OkObjectResult>(await controller.GetBookById(cherryBlossomwAfterWintervol1.Id));
 
-        Assert.IsType<OkObjectResult>(await controller.DeleteBook(cherryBlossomwAfterWintervol1.Id));
+        Assert.IsType<OkResult>(await controller.DeleteBook(cherryBlossomwAfterWintervol1.Id));
 
         Assert.IsType<NotFoundResult>(await controller.GetBookById(cherryBlossomwAfterWintervol1.Id));
     }
@@ -115,14 +134,65 @@ public class LibrarianTests
         foreach (Book book in books)
             await controller.AddBook(book);
 
-        books.Take(3).Select(book =>
-            controller.ChangeStatus(book.Id, Book.BookStatus.Unavailable)
-        );
+        foreach (Book book in books.Take(3))
+        {
+            await service.ChangeStatus(
+                book.Id,
+                Book.BookStatus.Unavailable
+            );
+        }
 
-        var result = Assert.IsType<OkObjectResult>(await controller.GetBooksByStatus(Book.BookStatus.Unavailable));
+        var result = await controller.GetBooksByStatus(Book.BookStatus.Unavailable);
 
-        List<Book> unavailableBooks = Assert.IsType<List<Book>>(result.Value);
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
 
-        Assert.Equal(3, unavailableBooks.Count);
+        var booksResult = Assert.IsAssignableFrom<IReadOnlyList<Book>>(okResult.Value);
+
+        Assert.Equal(3, booksResult.Count);
+    }
+    [Fact]
+    public async Task GetBooksByStatus_NoMatchesReturnsEmptyListAnd200()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+        LibrarianController controller = new LibrarianController(service);
+
+
+        List<Book> books = new List<Book>
+        {
+            new Book("book"),
+            new Book("book"),
+            new Book("book"),
+            new Book("book"),
+            new Book("book"),
+            new Book("book"),
+        };
+        foreach (Book book in books)
+            await controller.AddBook(book);
+
+        var result = await controller.GetBooksByStatus(Book.BookStatus.Unavailable);
+
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+
+        var booksResult = Assert.IsAssignableFrom<IReadOnlyList<Book>>(okResult.Value);
+
+        Assert.Empty(booksResult);
+    }
+    [Fact]
+    public async Task SearchBooks()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+        LibrarianController controller = new LibrarianController(service);
+
+        Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
+
+        await controller.AddBook(cherryBlossomwAfterWintervol1);
+
+        var result = Assert.IsType<OkObjectResult>(await controller.GetBooksBygeneric("Cherry Blossoms after winter"));
+
+        var booksResult = Assert.IsAssignableFrom<IReadOnlyList<Book>>(result.Value);
+
+        Assert.Contains(cherryBlossomwAfterWintervol1, booksResult);
     }
 }

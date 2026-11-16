@@ -21,34 +21,48 @@ public class BookService(IBookRepository repository) : IBookService
     }
     public async Task BorrowBook(Guid bookId)
     {
+        if(await repository.GetBookById(bookId) == null)
+            throw new KeyNotFoundException();
+        else if(await repository.CheckAvailability(bookId) == Book.BookStatus.Unavailable)
+            throw new Exception($"Book with Id:{bookId} not available");
         await repository.BorrowBook(bookId);
     }
     public async Task ReturnBook(Guid bookId)
     {
+        if(await repository.GetBookById(bookId) == null)
+            throw new KeyNotFoundException();
+        else if(await repository.CheckAvailability(bookId) == Book.BookStatus.Available)
+            throw new Exception($"Book with Id:{bookId} is already available");
         await repository.ReturnBook(bookId);
     }
-        public Task<Book> UpdateBook(Guid bookId, Book book)
+        public async Task<Book> UpdateBook(Guid bookId, Book book)
     {
-        throw new NotImplementedException();
+        if(await repository.GetBookById(bookId) == null)
+            throw new KeyNotFoundException();
+        return await repository.UpdateBook(bookId, book);
     }
-    public Task DeleteBook(Guid bookId)
+    public async Task DeleteBook(Guid bookId)
     {   
-        throw new NotImplementedException();
+        if(await repository.GetBookById(bookId) == null)
+            throw new KeyNotFoundException();
+        await repository.DeleteBook(bookId);
     }
-    public Task<Book?> GetBookById(Guid Id)
+    public async Task<Book?> GetBookById(Guid bookId)
     {   
-        throw new NotImplementedException();
+        return await repository.GetBookById(bookId);
     }
-    public Task<IReadOnlyList<Book>> SearchBook<T>(T searchTerm)
+    public async Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
     {   
-        throw new NotImplementedException();
+        return await repository.SearchBook(searchTerm);
     }
-    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    public async Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        return await repository.GetBooksByStatus(status);
     }
-    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    public async Task ChangeStatus(Guid bookId, Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        if(await repository.GetBookById(bookId) == null)
+            throw new KeyNotFoundException($"Book with ID: {bookId} not found");
+        await repository.ChangeStatus(bookId, status);
     }
 }

@@ -1,3 +1,7 @@
+using Microsoft.EntityFrameworkCore.InMemory;
+using Bibliotek.Core.Repository;
+
+
 namespace Bibliotek.Core.Repository;
 
 public class FakeBookRepository : IBookRepository
@@ -48,26 +52,56 @@ public class FakeBookRepository : IBookRepository
     }
        public Task<Book> UpdateBook(Guid bookId, Book book)
     {
-        throw new NotImplementedException();
+        Book? oldBook = _bookShelf.Find(book => book.Id == bookId);
+        if(oldBook == null)
+            throw new KeyNotFoundException($"Book with ID {bookId} was not found.");
+        oldBook.Name = book.Name;
+        return Task.FromResult(oldBook);
     }
     public Task DeleteBook(Guid bookId)
     {   
-        throw new NotImplementedException();
+        Book? book = _bookShelf.Find(book => book.Id == bookId);
+        if(book == null)
+            throw new KeyNotFoundException($"Book with ID {bookId} was not found.");
+        _bookShelf.Remove(book);
+        return Task.CompletedTask;
     }
-    public Task<Book?> GetBookById(Guid Id)
+    public Task<Book?> GetBookById(Guid bookId)
     {   
-        throw new NotImplementedException();
+        Book? book = _bookShelf.FirstOrDefault(book => book.Id == bookId);
+        return Task.FromResult(book);
     }
-    public Task<IReadOnlyList<Book>> SearchBook<T>(T searchTerm)
+    public Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
     {   
-        throw new NotImplementedException();
+        string[] searchWords = searchTerm.Split
+            (' ', 
+            StringSplitOptions.RemoveEmptyEntries
+        );
+
+        IReadOnlyList<Book> result = _bookShelf
+            .Where(book => searchWords.All(word =>
+                book.Name.Contains(word, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        
+        return Task.FromResult(result);
     }
-    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    public  Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        return Task.FromResult<IReadOnlyList<Book>>(
+            _bookShelf
+            .Where(b => b.Status == status)
+            .ToList()
+            );
     }
-    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    public Task ChangeStatus(Guid bookId, Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        Book? book = _bookShelf.Find(book => book.Id == bookId);
+
+        if (book is null)
+            throw new KeyNotFoundException($"Book with ID {bookId} was not found.");
+
+        book.Status = status;
+
+        return Task.CompletedTask;
     }
 }

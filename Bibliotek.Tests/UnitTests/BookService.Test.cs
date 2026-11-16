@@ -4,25 +4,10 @@ using Bibliotek.Core.Service;
 
 namespace Bibliotek.Tests;
 
-public class BibliotekTests
+public class BookServiceTests
 {
     [Fact]
-    public async Task TestAddBook()
-    {
-        FakeBookRepository fakeBookRepository = new FakeBookRepository();
-        BookService bookService = new BookService(fakeBookRepository);
-
-        Book book1 = new Book("Hunger games");
-        Book book2 = new Book("Fifty shades of gray");
-
-        await bookService.AddBook(book1);
-        await bookService.AddBook(book2);
-
-        Assert.Equal(2, (await bookService.GetAll()).Count);
-    }
-
-    [Fact]
-    public async Task TestGetAll()
+    public async Task TestAdd_AndGetAll()
     {
         FakeBookRepository fakeBookRepository = new FakeBookRepository();
         BookService bookService = new BookService(fakeBookRepository);
@@ -59,11 +44,75 @@ public class BibliotekTests
 
         await service.AddBook(cherryBlossomwAfterWintervol1);
 
-        var result = Assert.IsType<List<Book>>(await service.SearchBook("Cherry Blossoms after winter"));
+        var result = Assert.IsAssignableFrom<IReadOnlyList<Book>>(
+            await service.SearchBook("Cherry Blossoms after winter")
+        );
+
+        Assert.Contains(cherryBlossomwAfterWintervol1, result);
+    }
+    [Fact]
+    public async Task TestSearchBook_CaseSensitive()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+
+        Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
+
+        await service.AddBook(cherryBlossomwAfterWintervol1);
+
+        var result = Assert.IsAssignableFrom<IReadOnlyList<Book>>(
+            await service.SearchBook("Cherry Blossoms AFTER winter")
+        );
+
+        Assert.Contains(cherryBlossomwAfterWintervol1, result);
+    }
+    [Fact]
+    public async Task TestSearchBook_NoMatching()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+
+        Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
+
+        await service.AddBook(cherryBlossomwAfterWintervol1);
+
+        var result = Assert.IsAssignableFrom<IReadOnlyList<Book>>(
+            await service.SearchBook("This does not exist")
+        );
+
+        Assert.Empty(result);
+    }
+    [Fact]
+    public async Task TestSearch_PartialMatch()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+
+        Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
+
+        await service.AddBook(cherryBlossomwAfterWintervol1);
+
+        var result = Assert.IsAssignableFrom<IReadOnlyList<Book>>(
+            await service.SearchBook("Cherry winter")
+        );
 
         Assert.Contains(cherryBlossomwAfterWintervol1, result);
     }
 
+    [Fact]
+    public async Task TestChangeStatus()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+
+        Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
+        await service.AddBook(cherryBlossomwAfterWintervol1);
+
+        await service.ChangeStatus(cherryBlossomwAfterWintervol1.Id, Book.BookStatus.Unavailable);
+        var action = await service.CheckAvailability(cherryBlossomwAfterWintervol1.Id);
+
+        Assert.Equal(Book.BookStatus.Unavailable, action);
+    }
     [Fact]
     public async Task TestGetBooksByStatus()
     {
@@ -82,13 +131,17 @@ public class BibliotekTests
         foreach (Book book in books)
             await service.AddBook(book);
 
-        books.Take(3).Select(book =>
-            service.ChangeStatus(book.Id, Book.BookStatus.Unavailable)
-        );   
+        foreach (Book book in books.Take(3))
+        {
+            await service.ChangeStatus(
+                book.Id,
+                Book.BookStatus.Unavailable
+            );
+        }
 
-        var Result = Assert.IsType<List<Book>>(service.GetBooksByStatus(Book.BookStatus.Unavailable));
+        var result = await service.GetBooksByStatus(Book.BookStatus.Unavailable);        
 
-        Assert.Equal(3, Result.Count());
+        Assert.Equal(3, result.Count);
     }
 
     [Fact]
@@ -99,16 +152,20 @@ public class BibliotekTests
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter vol.1");
         
-        Book cherryBlossomwAfterWintervol2 = new Book("Cherry Blossoms after winter vol.2");
+        Book cherryBlossomwAfterWintervol2 = new Book("this text is different");
 
         await service.AddBook(cherryBlossomwAfterWintervol1);
 
-        var result = Assert.IsType<Book>(service.UpdateBook(cherryBlossomwAfterWintervol1.Id, cherryBlossomwAfterWintervol2));
+        var result = await service.UpdateBook(cherryBlossomwAfterWintervol1.Id, cherryBlossomwAfterWintervol2);
 
-        Assert.Equal(cherryBlossomwAfterWintervol1, cherryBlossomwAfterWintervol2);
-
+        Assert.Equal(cherryBlossomwAfterWintervol1.Id, result.Id);
+        Assert.Equal(cherryBlossomwAfterWintervol2.Name, result.Name);
     }
-
+    [Fact]
+    public async Task TestUpdate_NonExistantBook()
+    {
+        
+    }
     [Fact]
     public async Task TestDeleteBook()
     {
@@ -124,6 +181,14 @@ public class BibliotekTests
         await service.DeleteBook(cherryBlossomwAfterWintervol1.Id);
 
         Assert.DoesNotContain(cherryBlossomwAfterWintervol1, await service.GetAll());
+    }
+    [Fact]
+    public async Task TestDelete_NonExistentBook()
+    {
+        IBookRepository repository = new FakeBookRepository();
+        IBookService service = new BookService(repository);
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.DeleteBook(Guid.NewGuid()));
     }
 
     [Fact]
@@ -155,6 +220,37 @@ public class BibliotekTests
 
         Assert.Equal(Book.BookStatus.Unavailable, await bookService.CheckAvailability(book1.Id));
     }
+    [Fact]
+    public async Task TestBorrowBookNotFound()
+    {
+        FakeBookRepository fakeBookRepository = new FakeBookRepository();
+        BookService bookService = new BookService(fakeBookRepository);
+        Book book1 = new Book("Hunger games");
+
+        await bookService.AddBook(book1);
+
+        Assert.Equal(Book.BookStatus.Available, await bookService.CheckAvailability(book1.Id));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => bookService.BorrowBook(Guid.NewGuid())
+        );
+    }
+    [Fact]
+    public async Task TestBorrowBook_AlreadyBorrowed()
+    {
+        FakeBookRepository fakeBookRepository = new FakeBookRepository();
+        BookService bookService = new BookService(fakeBookRepository);
+        Book book1 = new Book("Hunger games");
+
+        await bookService.AddBook(book1);
+        await bookService.ChangeStatus(book1.Id, Book.BookStatus.Unavailable);
+
+        Assert.Equal(Book.BookStatus.Unavailable, await bookService.CheckAvailability(book1.Id));
+
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => bookService.BorrowBook(Guid.NewGuid())
+        );
+    }
 
     [Fact]
     public async Task TestReturnBook()
@@ -172,9 +268,8 @@ public class BibliotekTests
 
         Assert.Equal(Book.BookStatus.Available, await bookService.CheckAvailability(book1.Id));
     }
-
     [Fact]
-    public async Task TestBorrowBookNotFound()
+    public async Task TestReturn_AvailableBook()
     {
         FakeBookRepository fakeBookRepository = new FakeBookRepository();
         BookService bookService = new BookService(fakeBookRepository);
@@ -182,8 +277,9 @@ public class BibliotekTests
 
         await bookService.AddBook(book1);
 
-        Assert.Equal(Book.BookStatus.Available, await bookService.CheckAvailability(book1.Id));
-
-        await Assert.ThrowsAsync<Exception>(async () => await bookService.BorrowBook(Guid.NewGuid()));
+        await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => bookService.ReturnBook(Guid.NewGuid())
+        );
     }
+
 }
