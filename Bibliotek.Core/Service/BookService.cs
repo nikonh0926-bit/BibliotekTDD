@@ -1,3 +1,6 @@
+using Bibliotek.Core.Repository;
+
+namespace Bibliotek.Core.Service;
 
 public class BookService(IBookRepository repository) : IBookService
 {
@@ -23,5 +26,29 @@ public class BookService(IBookRepository repository) : IBookService
     public async Task ReturnBook(Guid bookId)
     {
         await repository.ReturnBook(bookId);
+    }
+        public Task<Book> UpdateBook(Guid bookId, Book book)
+    {
+        throw new NotImplementedException();
+    }
+    public Task DeleteBook(Guid bookId)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<Book?> GetBookById(Guid Id)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> SearchBook<T>(T searchTerm)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    {
+        throw new NotImplementedException();
+    }
+    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    {
+        throw new NotImplementedException();
     }
 }

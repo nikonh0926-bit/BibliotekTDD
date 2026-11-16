@@ -1,3 +1,4 @@
+namespace Bibliotek.Core.Repository;
 
 public class FakeBookRepository : IBookRepository
 {
@@ -44,5 +45,29 @@ public class FakeBookRepository : IBookRepository
         if(book != null)
             book.Status = Book.BookStatus.Available;
         return Task.CompletedTask;
+    }
+       public Task<Book> UpdateBook(Guid bookId, Book book)
+    {
+        throw new NotImplementedException();
+    }
+    public Task DeleteBook(Guid bookId)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<Book?> GetBookById(Guid Id)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> SearchBook<T>(T searchTerm)
+    {   
+        throw new NotImplementedException();
+    }
+    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    {
+        throw new NotImplementedException();
+    }
+    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    {
+        throw new NotImplementedException();
     }
 }
