@@ -22,7 +22,7 @@ public class FakeBookRepository : IBookRepository
     {
         Book? book = _bookShelf.FirstOrDefault(x => x.Id == bookId);
         if(book == null)
-            return Task.FromResult(Book.BookStatus.notFound);
+            throw new ArgumentException("Book not found");
         else if(book.Status == Book.BookStatus.Available)
             return Task.FromResult(Book.BookStatus.Available);
         else

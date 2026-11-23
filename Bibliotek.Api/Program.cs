@@ -1,6 +1,8 @@
 using Scalar.AspNetCore;
+using Microsoft.EntityFrameworkCore;
 using Bibliotek.Core.Repository;
 using Bibliotek.Api.Repository;
+using Bibliotek.Api.Data;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,7 +12,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 
-builder.Services.AddSingleton<IBookRepository, EfBibliotekRepository>();
+
+builder.Services.AddDbContext<BibliotekDbContext>(options =>
+options.UseSqlServer(
+    builder.Configuration.GetConnectionString("DefaultConnection")
+));
+
+builder.Services.AddScoped<
+IBookRepository, 
+EfBibliotekRepository>();
 
 var app = builder.Build();
 

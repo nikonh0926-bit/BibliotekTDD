@@ -6,6 +6,7 @@ public class BibliotekDbContext : DbContext
 {
     public BibliotekDbContext(DbContextOptions<BibliotekDbContext> options) : base(options)
     {
+        
     }
 
     public DbSet<Book> Books { get; set; }

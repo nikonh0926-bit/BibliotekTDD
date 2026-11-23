@@ -1,8 +1,11 @@
+using Bibliotek.Core.Repository;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bibliotek.Api.Controllers;
 
-public class CatalogController(IBookService service) : ControllerBase 
+[ApiController]
+[Route("Catalog")]
+public class CatalogController(IBookRepository service) : ControllerBase 
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks()
@@ -16,7 +19,7 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("GetById/{id:Guid}")]
     public async Task<ActionResult<Book>> GetBookById(Guid id)
     {
         try
@@ -31,7 +34,7 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("CheckAvailability/{id:Guid}")]
     public async Task<ActionResult<Book.BookStatus>> CheckAvailability(Guid id)
     {
         try
@@ -46,7 +49,7 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("GetAvailable")]
     public async Task<ActionResult<IReadOnlyList<Book>>> GetAvailable()
     {
         try
@@ -58,7 +61,7 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("search")]
     public async Task<ActionResult<IReadOnlyList<Book>>> SearchBook(string searchTerm)
     {
         try
@@ -70,7 +73,7 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpPost]
+    [HttpPost("{id:Guid}/borrow")]
     public async Task<ActionResult> BorrowBook(Guid id)
     {
         try
@@ -88,14 +91,18 @@ public class CatalogController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpPost]
+    [HttpPost("{id:Guid}/return")]
     public async Task<ActionResult> ReturnBook(Guid id)
     {
         try
         {
-            if(await service.GetBookById(id) == null)
+            Book? book = await service.GetBookById(id);
+            if(book == null)
+                return NotFound();
+            else if(book.Status == Book.BookStatus.Available)
                 return Conflict();
-            await service.ReturnBook(id);
+            else
+                await service.ReturnBook(id);
             return Ok();
         }
         catch

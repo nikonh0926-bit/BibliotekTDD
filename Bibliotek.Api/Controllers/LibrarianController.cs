@@ -1,16 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
 using Bibliotek.Api.Dto;
+using Bibliotek.Core.Repository;
 
 namespace Bibliotek.Api.Controllers;
 
-public class LibrarianController(IBookService service) : ControllerBase 
+[ApiController]
+[Route("Librarian")]
+public class LibrarianController(IBookRepository service) : ControllerBase 
 {
     [HttpPost]
-    public async Task<ActionResult> AddBook(Book book)
+    public async Task<ActionResult> AddBook(CreateBook book)
     {
         try
         {
-            await service.AddBook(book);
+            await service.AddBook(new Book(book.Name));
             return Ok();
         }
         catch
@@ -18,7 +21,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpPost]
+    [HttpPut("{id:Guid}")]
     public async Task<ActionResult<Book>> UpdateBook(Guid id, Book updatedBook)
     {
         try
@@ -32,7 +35,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpPost]
+    [HttpDelete("{id:Guid}")]
     public async Task<ActionResult> DeleteBook(Guid id)
     {
         try
@@ -47,7 +50,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpPost]
+    [HttpPatch("{id:Guid}/status")]
     public async Task<ActionResult> ChangeStatus(Guid id, Book.BookStatus status)
     {
         try
@@ -72,7 +75,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("{id:Guid}")]
     public async Task<ActionResult> GetBookById(Guid id)
     {
         try
@@ -87,7 +90,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("search")]
     public async Task<ActionResult> GetBooksBygeneric(string searchTerm)
     {
         try
@@ -99,7 +102,7 @@ public class LibrarianController(IBookService service) : ControllerBase
             return StatusCode(500);
         }
     }
-    [HttpGet]
+    [HttpGet("status")]
     public async Task<ActionResult<IReadOnlyList<Book>>> GetBooksByStatus(Book.BookStatus status)
     {
         try

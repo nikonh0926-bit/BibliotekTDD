@@ -2,12 +2,13 @@ using Bibliotek.Core.Repository;
 
 namespace Bibliotek.Core.Service;
 
-public class BookService(IBookRepository repository) : IBookService
+public class BookService(IBookRepository repository)
 {
 
-    public async Task AddBook(Book book)
+    public async Task AddBook(string Name)
     {
-       await repository.AddBook(book);
+        
+       await repository.AddBook(new Book(Name));
     }
     public async Task<IReadOnlyList<Book>> GetAll()
     {

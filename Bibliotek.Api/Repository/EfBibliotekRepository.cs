@@ -20,7 +20,7 @@ public class EfBibliotekRepository : IBookRepository
 
     public async Task<IReadOnlyList<Book>> GetAll()
     {
-        return _context.Books.ToList();
+        return await _context.Books.ToListAsync();
     }
 
     public async Task<Book.BookStatus> CheckAvailability(Guid bookId)

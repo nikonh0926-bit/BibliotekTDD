@@ -25,7 +25,7 @@ public class BookServiceTests
     public async Task TestGetBookById()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
@@ -38,7 +38,7 @@ public class BookServiceTests
     public async Task TestSearchBook()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
@@ -54,7 +54,7 @@ public class BookServiceTests
     public async Task TestSearchBook_CaseSensitive()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
@@ -70,7 +70,7 @@ public class BookServiceTests
     public async Task TestSearchBook_NoMatching()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
@@ -86,7 +86,7 @@ public class BookServiceTests
     public async Task TestSearch_PartialMatch()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
 
@@ -103,7 +103,7 @@ public class BookServiceTests
     public async Task TestChangeStatus()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter");
         await service.AddBook(cherryBlossomwAfterWintervol1);
@@ -117,7 +117,7 @@ public class BookServiceTests
     public async Task TestGetBooksByStatus()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         List<Book> books = new List<Book>
         {
@@ -148,7 +148,7 @@ public class BookServiceTests
     public async Task TestUpdateBook_ReturnsUpdatedBook()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter vol.1");
         
@@ -170,7 +170,7 @@ public class BookServiceTests
     public async Task TestDeleteBook()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         Book cherryBlossomwAfterWintervol1 = new Book("Cherry Blossoms after winter vol.1");
 
@@ -186,7 +186,7 @@ public class BookServiceTests
     public async Task TestDelete_NonExistentBook()
     {
         IBookRepository repository = new FakeBookRepository();
-        IBookService service = new BookService(repository);
+        BookService service = new BookService(repository);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() => service.DeleteBook(Guid.NewGuid()));
     }
@@ -248,7 +248,7 @@ public class BookServiceTests
         Assert.Equal(Book.BookStatus.Unavailable, await bookService.CheckAvailability(book1.Id));
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => bookService.BorrowBook(Guid.NewGuid())
+            () => bookService.BorrowBook(book1.Id)
         );
     }
 
@@ -278,7 +278,7 @@ public class BookServiceTests
         await bookService.AddBook(book1);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => bookService.ReturnBook(Guid.NewGuid())
+            () => bookService.ReturnBook(book1.Id)
         );
     }
 
