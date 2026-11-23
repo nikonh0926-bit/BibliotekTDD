@@ -16,5 +16,5 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
 COPY --from=build /app/publish .
-ENTRYPOINT [ "dotnet", "TaskService.Api.dll" ]
+ENTRYPOINT [ "dotnet", "Bibliotek.Api.dll" ]
 # dotnet TaskService.Api.dll
