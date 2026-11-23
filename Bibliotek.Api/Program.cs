@@ -24,8 +24,6 @@ EfBibliotekRepository>();
 
 var app = builder.Build();
 
-app.MapControllers();
-
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
     {
@@ -35,5 +33,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapControllers();
+app.Urls.Add("http://0.0.0.0:80");
 
 app.Run();
