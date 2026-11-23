@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Bibliotek.Api.Data;
 using Bibliotek.Core.Repository;
+using Bibliotek.Core.Service;
 
 namespace Bibliotek.Api.Repository;
 public class EfBibliotekRepository : IBookRepository
@@ -52,28 +53,53 @@ public class EfBibliotekRepository : IBookRepository
         book.Status = Book.BookStatus.Available;
         await _context.SaveChangesAsync();
     }
-    public Task<Book> UpdateBook(Guid bookId, Book book)
+    public async Task<Book> UpdateBook(Guid bookId, Book book)
     {
-        throw new NotImplementedException();
+        Book? oldBook = await _context.Books.FindAsync(bookId);
+        if(oldBook == null)
+            throw new KeyNotFoundException($"Book with ID {bookId} was not found.");
+        oldBook.Name = book.Name;
+        await _context.SaveChangesAsync();
+        return oldBook;
     }
-    public Task DeleteBook(Guid bookId)
+    public async Task DeleteBook(Guid bookId)
     {
-        throw new NotImplementedException();
+        Book? book = await _context.Books.FindAsync(bookId);
+
+        if(book == null)
+            throw new KeyNotFoundException($"Book with ID:{bookId} was not found.");
+        
+        _context.Books.Remove(book);
+        await _context.SaveChangesAsync();
     }
     public Task<Book?> GetBookById(Guid Id)
     {
-        throw new NotImplementedException();
+        return _context.Books.FindAsync(Id).AsTask();
     }
-    public Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
+    public async Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
     {
-        throw new NotImplementedException();
+        string[] searchWords = searchTerm.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries
+        );
+
+        return await _context.Books
+            .Where(book => searchWords.All(word =>
+                EF.Functions.Like(book.Name, $"%{word}%")))
+            .ToListAsync();
     }
-    public Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    public async Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        return await _context.Books
+            .Where(b => b.Status == status)
+            .ToListAsync();
     }
-    public Task ChangeStatus(Guid Id, Book.BookStatus status)
+    public async Task ChangeStatus(Guid Id, Book.BookStatus status)
     {
-        throw new NotImplementedException();
+        Book? oldBook = await _context.Books.FindAsync(Id);
+        if(oldBook == null)
+            throw new KeyNotFoundException($"Book with ID {Id} was not found.");
+        oldBook.Status = status;
+        await _context.SaveChangesAsync();
     }
 }
