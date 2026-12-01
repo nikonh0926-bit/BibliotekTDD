@@ -13,12 +13,12 @@ public class FakeBookRepository : IBookRepository
         _bookShelf.Add(book);
         return Task.CompletedTask;
     }
-    public Task<IReadOnlyList<Book>> GetAll()
+    public Task<IReadOnlyList<Book>> GetAll(Guid userId)
     {
         return Task.FromResult((IReadOnlyList<Book>)_bookShelf);
     }
 
-    public Task<Book.BookStatus> CheckAvailability(Guid bookId) // returns true if the book is available to be borrowed
+    public Task<Book.BookStatus> CheckAvailability(Guid bookId, Guid userId) // returns true if the book is available to be borrowed
     {
         Book? book = _bookShelf.FirstOrDefault(x => x.Id == bookId);
         if(book == null)
@@ -28,7 +28,7 @@ public class FakeBookRepository : IBookRepository
         else
             return Task.FromResult(Book.BookStatus.Unavailable);
     }
-    public Task BorrowBook(Guid bookId)
+    public Task BorrowBook(Guid bookId, Guid userId)
     { 
         Book? book = _bookShelf.FirstOrDefault(x => x.Id == bookId);
         if(book == null)
@@ -43,14 +43,14 @@ public class FakeBookRepository : IBookRepository
             book.Status = Book.BookStatus.Unavailable;
         return Task.CompletedTask;
     }
-    public Task ReturnBook(Guid bookId)
+    public Task ReturnBook(Guid bookId, Guid userId)
     {
         Book? book = _bookShelf.FirstOrDefault(x => x.Id == bookId);
         if(book != null)
             book.Status = Book.BookStatus.Available;
         return Task.CompletedTask;
     }
-       public Task<Book> UpdateBook(Guid bookId, Book book)
+       public Task<Book> UpdateBook(Guid bookId, Book book, Guid userId)
     {
         Book? oldBook = _bookShelf.Find(book => book.Id == bookId);
         if(oldBook == null)
@@ -58,7 +58,7 @@ public class FakeBookRepository : IBookRepository
         oldBook.Name = book.Name;
         return Task.FromResult(oldBook);
     }
-    public Task DeleteBook(Guid bookId)
+    public Task DeleteBook(Guid bookId, Guid userId)
     {   
         Book? book = _bookShelf.Find(book => book.Id == bookId);
         if(book == null)
@@ -66,12 +66,12 @@ public class FakeBookRepository : IBookRepository
         _bookShelf.Remove(book);
         return Task.CompletedTask;
     }
-    public Task<Book?> GetBookById(Guid bookId)
+    public Task<Book?> GetBookById(Guid bookId, Guid userId)
     {   
         Book? book = _bookShelf.FirstOrDefault(book => book.Id == bookId);
         return Task.FromResult(book);
     }
-    public Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
+    public Task<IReadOnlyList<Book>> SearchBook(string searchTerm, Guid userId)
     {   
         string[] searchWords = searchTerm.Split
             (' ', 
@@ -85,7 +85,7 @@ public class FakeBookRepository : IBookRepository
         
         return Task.FromResult(result);
     }
-    public  Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    public  Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status, Guid userId)
     {
         return Task.FromResult<IReadOnlyList<Book>>(
             _bookShelf
@@ -93,7 +93,7 @@ public class FakeBookRepository : IBookRepository
             .ToList()
             );
     }
-    public Task ChangeStatus(Guid bookId, Book.BookStatus status)
+    public Task ChangeStatus(Guid bookId, Book.BookStatus status, Guid userId)
     {
         Book? book = _bookShelf.Find(book => book.Id == bookId);
 
