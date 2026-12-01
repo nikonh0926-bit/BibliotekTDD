@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Bibliotek.Core.Repository;
 using Bibliotek.Api.Repository;
 using Bibliotek.Api.Data;
+using Bibliotek.Api.Services;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,13 +15,17 @@ builder.Services.AddControllers();
 
 
 builder.Services.AddDbContext<BibliotekDbContext>(options =>
-options.UseSqlServer(
-    builder.Configuration.GetConnectionString("DefaultConnection")
+options.UseNpgsql(
+    builder.Configuration.GetConnectionString("Default")
 ));
 
 builder.Services.AddScoped<
 IBookRepository, 
 EfBibliotekRepository>();
+
+builder.Services.AddScoped<
+ITokenReader, 
+TokenReader>();
 
 var app = builder.Build();
 
@@ -35,5 +40,11 @@ app.UseHttpsRedirection();
 
 app.MapControllers();
 app.Urls.Add("http://0.0.0.0:80");
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<BibliotekDbContext>();
+    db.Database.Migrate();
+}
 
 app.Run();
