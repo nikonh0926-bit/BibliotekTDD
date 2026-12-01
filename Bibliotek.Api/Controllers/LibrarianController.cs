@@ -22,13 +22,13 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpPut("{id:Guid}")]
-    public async Task<ActionResult<Book>> UpdateBook(Guid id, Book updatedBook)
+    public async Task<ActionResult<Book>> UpdateBook(Guid id, Book updatedBook, Guid userId)
     {
         try
         {
-            if(await service.GetBookById(id) == null)
+            if(await service.GetBookById(id, userId) == null)
                 return NotFound();
-            return Ok(await service.UpdateBook(id, updatedBook));
+            return Ok(await service.UpdateBook(id, updatedBook, userId));
         }
         catch
         {
@@ -36,13 +36,13 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpDelete("{id:Guid}")]
-    public async Task<ActionResult> DeleteBook(Guid id)
+    public async Task<ActionResult> DeleteBook(Guid id, Guid userId)
     {
         try
         {
-            if(await service.GetBookById(id) == null)
+            if(await service.GetBookById(id, userId) == null)
                 return NotFound();
-            await service.DeleteBook(id);
+            await service.DeleteBook(id, userId);
             return Ok();
         }
         catch
@@ -51,11 +51,11 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpPatch("{id:Guid}/status")]
-    public async Task<ActionResult> ChangeStatus(Guid id, Book.BookStatus status)
+    public async Task<ActionResult> ChangeStatus(Guid id, Book.BookStatus status, Guid userId)
     {
         try
         {
-            await service.ChangeStatus(id, status);
+            await service.ChangeStatus(id, status, userId);
             return Ok();
         }
         catch
@@ -64,11 +64,11 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks()
+    public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks(Guid userId)
     {
         try
         {
-            return Ok(await service.GetAll());
+            return Ok(await service.GetAll(userId));
         }
         catch
         {
@@ -76,11 +76,11 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("{id:Guid}")]
-    public async Task<ActionResult> GetBookById(Guid id)
+    public async Task<ActionResult> GetBookById(Guid id, Guid userId)
     {
         try
         {
-            Book? book = await service.GetBookById(id);
+            Book? book = await service.GetBookById(id, userId);
             if(book == null)
                 return NotFound();
             return Ok(book);
@@ -91,11 +91,11 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("search")]
-    public async Task<ActionResult> GetBooksBygeneric(string searchTerm)
+    public async Task<ActionResult> GetBooksBygeneric(string searchTerm, Guid userId)
     {
         try
         {
-            return Ok(await service.SearchBook(searchTerm));
+            return Ok(await service.SearchBook(searchTerm, userId));
         }
         catch
         {
@@ -103,11 +103,11 @@ public class LibrarianController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("status")]
-    public async Task<ActionResult<IReadOnlyList<Book>>> GetBooksByStatus(Book.BookStatus status)
+    public async Task<ActionResult<IReadOnlyList<Book>>> GetBooksByStatus(Book.BookStatus status, Guid userId)
     {
         try
         {
-            return Ok(await service.GetBooksByStatus(status));
+            return Ok(await service.GetBooksByStatus(status, userId));
         }
         catch
         {

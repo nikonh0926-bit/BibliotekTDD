@@ -8,11 +8,11 @@ namespace Bibliotek.Api.Controllers;
 public class CatalogController(IBookRepository service) : ControllerBase 
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks()
+    public async Task<ActionResult<IReadOnlyList<Book>>> GetAllBooks(Guid userId)
     {
         try
         {
-            return Ok(await service.GetAll());
+            return Ok(await service.GetAll(userId));
         }
         catch
         {
@@ -20,11 +20,11 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("GetById/{id:Guid}")]
-    public async Task<ActionResult<Book>> GetBookById(Guid id)
+    public async Task<ActionResult<Book>> GetBookById(Guid id, Guid userId)
     {
         try
         {
-            Book? book = await service.GetBookById(id);
+            Book? book = await service.GetBookById(id, userId);
             if(book == null)
                 return NotFound();
             return Ok(book);
@@ -35,11 +35,11 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("CheckAvailability/{id:Guid}")]
-    public async Task<ActionResult<Book.BookStatus>> CheckAvailability(Guid id)
+    public async Task<ActionResult<Book.BookStatus>> CheckAvailability(Guid id, Guid userId)
     {
         try
         {
-            Book? book = await service.GetBookById(id);
+            Book? book = await service.GetBookById(id, userId);
             if(book == null)
                 return NotFound();
             return Ok(book.Status);
@@ -50,11 +50,11 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("GetAvailable")]
-    public async Task<ActionResult<IReadOnlyList<Book>>> GetAvailable()
+    public async Task<ActionResult<IReadOnlyList<Book>>> GetAvailable(Guid userId)
     {
         try
         {
-            return Ok(await service.GetBooksByStatus(Book.BookStatus.Available));
+            return Ok(await service.GetBooksByStatus(Book.BookStatus.Available, userId));
         }
         catch
         {
@@ -62,11 +62,11 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpGet("search")]
-    public async Task<ActionResult<IReadOnlyList<Book>>> SearchBook(string searchTerm)
+    public async Task<ActionResult<IReadOnlyList<Book>>> SearchBook(string searchTerm, Guid userId)
     {
         try
         {
-            return Ok(await service.SearchBook(searchTerm));
+            return Ok(await service.SearchBook(searchTerm, userId));
         }
         catch
         {
@@ -74,16 +74,16 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpPost("{id:Guid}/borrow")]
-    public async Task<ActionResult> BorrowBook(Guid id)
+    public async Task<ActionResult> BorrowBook(Guid id, Guid userId)
     {
         try
         {
-            Book? book = await service.GetBookById(id);
+            Book? book = await service.GetBookById(id, userId);
             if(book == null)
                 return NotFound();
             else if(book.Status == Book.BookStatus.Unavailable)
                 return Conflict();
-            await service.BorrowBook(id);
+            await service.BorrowBook(id, userId);
             return Ok();
         }
         catch
@@ -92,17 +92,17 @@ public class CatalogController(IBookRepository service) : ControllerBase
         }
     }
     [HttpPost("{id:Guid}/return")]
-    public async Task<ActionResult> ReturnBook(Guid id)
+    public async Task<ActionResult> ReturnBook(Guid id, Guid userId)
     {
         try
         {
-            Book? book = await service.GetBookById(id);
+            Book? book = await service.GetBookById(id, userId);
             if(book == null)
                 return NotFound();
             else if(book.Status == Book.BookStatus.Available)
                 return Conflict();
             else
-                await service.ReturnBook(id);
+                await service.ReturnBook(id, userId);
             return Ok();
         }
         catch

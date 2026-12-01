@@ -19,12 +19,12 @@ public class EfBibliotekRepository : IBookRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<IReadOnlyList<Book>> GetAll()
+    public async Task<IReadOnlyList<Book>> GetAll(Guid userId)
     {
         return await _context.Books.ToListAsync();
     }
 
-    public async Task<Book.BookStatus> CheckAvailability(Guid bookId)
+    public async Task<Book.BookStatus> CheckAvailability(Guid bookId, Guid userId)
     {
         var book = await _context.Books.FindAsync(bookId);
         if (book == null)
@@ -32,7 +32,7 @@ public class EfBibliotekRepository : IBookRepository
         return book.Status;
     }
 
-    public async Task BorrowBook(Guid bookId)
+    public async Task BorrowBook(Guid bookId, Guid userId)
     {
         var book = await _context.Books.FindAsync(bookId);
         if (book == null)
@@ -43,7 +43,7 @@ public class EfBibliotekRepository : IBookRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task ReturnBook(Guid bookId)
+    public async Task ReturnBook(Guid bookId, Guid userId)
     {
         var book = await _context.Books.FindAsync(bookId);
         if (book == null)
@@ -53,7 +53,7 @@ public class EfBibliotekRepository : IBookRepository
         book.Status = Book.BookStatus.Available;
         await _context.SaveChangesAsync();
     }
-    public async Task<Book> UpdateBook(Guid bookId, Book book)
+    public async Task<Book> UpdateBook(Guid bookId, Book book, Guid userId)
     {
         Book? oldBook = await _context.Books.FindAsync(bookId);
         if(oldBook == null)
@@ -62,7 +62,7 @@ public class EfBibliotekRepository : IBookRepository
         await _context.SaveChangesAsync();
         return oldBook;
     }
-    public async Task DeleteBook(Guid bookId)
+    public async Task DeleteBook(Guid bookId, Guid userId)
     {
         Book? book = await _context.Books.FindAsync(bookId);
 
@@ -72,11 +72,11 @@ public class EfBibliotekRepository : IBookRepository
         _context.Books.Remove(book);
         await _context.SaveChangesAsync();
     }
-    public Task<Book?> GetBookById(Guid Id)
+    public Task<Book?> GetBookById(Guid Id, Guid userId)
     {
         return _context.Books.FindAsync(Id).AsTask();
     }
-    public async Task<IReadOnlyList<Book>> SearchBook(string searchTerm)
+    public async Task<IReadOnlyList<Book>> SearchBook(string searchTerm, Guid userId)
     {
         string[] searchWords = searchTerm.Split(
             ' ',
@@ -85,16 +85,16 @@ public class EfBibliotekRepository : IBookRepository
 
         return await _context.Books
             .Where(book => searchWords.All(word =>
-                EF.Functions.Like(book.Name, $"%{word}%")))
+                EF.Functions.ILike(book.Name, $"%{word}%")))
             .ToListAsync();
     }
-    public async Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status)
+    public async Task<IReadOnlyList<Book>> GetBooksByStatus(Book.BookStatus status, Guid userId)
     {
         return await _context.Books
             .Where(b => b.Status == status)
             .ToListAsync();
     }
-    public async Task ChangeStatus(Guid Id, Book.BookStatus status)
+    public async Task ChangeStatus(Guid Id, Book.BookStatus status, Guid userId)
     {
         Book? oldBook = await _context.Books.FindAsync(Id);
         if(oldBook == null)
