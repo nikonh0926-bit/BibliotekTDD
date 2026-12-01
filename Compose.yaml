@@ -1,52 +1,88 @@
 services:
-  api:
-    build: .
-    dockerFile: Bibliotek.Api/DockerFile
-
+  traefik:
+    image: traefik:v3.6
+    container_name: bibliotek_traefik
     ports:
-      - "8080:80"
+      - "8081:80"
+      - "8083:8080"
+    networks:
+      - bibliotek
+    volumes:
+      # Lar Traefik oppdage Docker-containere
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Traefik-konfigurasjonen
+      - ./Traefik/Traefik.yml:/etc/traefik/traefik.yml:ro
+    
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7.0
+    ports:
+      - "8080:8080"
+    command:
+      - start-dev
+      - --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - /home/keycloak/realm.json:/opt/keycloak/data/import/realm.json
 
+  api:
+    build: 
+      context: .
+      dockerfile: Bibliotek.Api/Dockerfile
+    ports:
+      - "8082:80"
+    networks:
+      - bibliotek
     restart: on-failure
     depends_on:
       db:
-        condition: service_heatlthy
-
-  
+        condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-      - ConnectionStrings__Default=Host=db;Port=5432;Database=tasks;Username=postgres;Password=postgres;
+      - ConnectionStrings__Default=Host=db;Port=5432;Database=bibliotek;Username=postgres;Password=postgres;
+      - Jwt_Key=${JWT__KEY}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.api.rule=Host(`api.localhost`)"
+      - "traefik.http.routers.api.entrypoints=web"
+      - "traefik.http.services.api.loadbalancer.server.port=80"
 
   db:
     image: postgres:16
     environment:
-      POSTGRE_DB: bibliotek
-      POSTRGE_USER: postgres
-      POSTGRE_PASSWORD: postgres
-
+      POSTGRES_DB: bibliotek
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
-        - "5432.5432"
-
+        - "5432:5432"
+    networks:
+      - bibliotek
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d bibliotek"]
       interval: 3s
       timeout: 3s
       retries: 5
-
     volumes: 
       - postgres_data:/var/lib/postgresql/data
 
-
   pgadmin:
     image: dpage/pgadmin4
-
-
     ports:
       - "5050:80"
-
+    networks:
+      - bibliotek
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@kh.com
       PGADMIN_DEFAULT_PASSWORD: admin
-
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pgadmin.rule=Host(`pgadmin.localhost`)"
+      - "traefik.http.routers.pgadmin.entrypoints=web"
+      - "traefik.http.services.pgadmin.loadbalancer.server.port=80"
+networks:
+  bibliotek:
+    driver: bridge
 
 volumes:
   postgres_data:
