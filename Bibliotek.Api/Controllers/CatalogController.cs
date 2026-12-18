@@ -1,9 +1,11 @@
 using Bibliotek.Core.Repository;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Bibliotek.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("Catalog")]
 public class CatalogController(IBookRepository service) : ControllerBase 
 {

@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Bibliotek.Api.Dto;
 using Bibliotek.Core.Repository;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Bibliotek.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("Librarian")]
 public class LibrarianController(IBookRepository service) : ControllerBase 
 {
